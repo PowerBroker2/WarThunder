@@ -26,80 +26,39 @@ https://github.com/PowerBroker2/Thunder_Viewer
 # To Install
 `pip install WarThunder`
 
-# Example Python Script (Telemetry & ACMI Bridge)
+# Example Python Script (Telemetry Polling)
 ```python
 import time
 from WarThunder import telemetry
-from WarThunder import mapinfo
-from WarThunder import acmi
-from pprint import pprint
 
 
 def main():
     telem = telemetry.TelemInterface()
-    
-    # Initialize Tacview local writer and live TCP streamer
-    writer = acmi.AcmiWriter("flight_recording.acmi", ref_lat=37.5, ref_lon=-120.0, ref_alt=0.0)
-    server = acmi.AcmiTcpServer(host='127.0.0.1', port=42674, ref_lat=37.5, ref_lon=-120.0, ref_alt=0.0)
-    
-    writer.open()
-    server.start()
-    print("[STATUS] ACMI Local Logging & Live TCP Streamer Active.")
 
     try:
         while True:
-            # Poll telemetry and match events (events=True keeps persistent event logs)
-            in_flight = telem.get_telemetry(comments=True, events=True)
-            
-            if not in_flight:
+            if not telem.get_telemetry(events=True):
                 print("Waiting for active flight...", end="\r")
                 time.sleep(1.0)
                 continue
-                
+
             print(f"Airframe: {telem.airframe} | Alt: {telem.altitude:.1f}m | IAS: {telem.ias} km/h")
-            print(f"Events Logged: {len(telem.events.get('damage', []))}")
-            
+            print(f"Damage events logged: {len(telem.events.get('damage', []))}")
             time.sleep(0.1)
-            
     except KeyboardInterrupt:
         print("Closing...")
-    finally:
-        writer.close()
-        server.stop()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
 ```
 
-# Example Output:
+Example output during a flight:
 
+```text
+Airframe: Bf 109 F | Alt: 592.2m | IAS: 350.5 km/h
+Damage events logged: 1
 ```
-------------------------------------------------------
-Map Info:
-        Name:                                         Ruhr
-        Size:                                         65km x 65km
 
-------------------------------------------------------
-Basic Telemetry:
-{'IAS': 350.5,
- 'airframe': 'Bf 109 F',
- 'altitude': 592.21,
- 'flapState': 0.0,
- 'gearState': 0.0,
- 'heading': 40.64,
- 'lat': 51.428588,
- 'lon': 6.919188,
- 'pitch': 10.89,
- 'roll': 0.01}
-
-------------------------------------------------------
-Events:
-{'damage': [{'enemy': False,
-             'id': 1,
-             'mode': '',
-             'msg': 'Bf 109 F has crashed.',
-             'sender': '',
-             'time': 1932}],
- 'events': []}
-```
+For an example that writes an ACMI file and streams frames to Tacview, see
+[`examples/test_acmi.py`](examples/test_acmi.py).
